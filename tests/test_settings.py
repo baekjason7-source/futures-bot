@@ -1,0 +1,96 @@
+"""설정 로더 및 리스크 한도 검증 테스트"""
+
+import copy
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+import config.settings as cs  # noqa: E402
+from config.settings import ConfigError  # noqa: E402
+
+BASE = yaml.safe_load((ROOT / "config" / "config.yaml").read_text(encoding="utf-8"))
+
+
+def write(tmp_path, cfg):
+    p = tmp_path / "c.yaml"
+    p.write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
+    return p
+
+
+def test_기본설정_로드(tmp_path):
+    s = cs.load(write(tmp_path, BASE))
+    assert s.mode in cs.VALID_MODES
+    assert [i.symbol for i in s.active_universe] == ["GLD", "USO"]
+    assert len(s.active_strategies) == 3
+
+
+def test_거래당리스크_상한초과시_예외(tmp_path):
+    cfg = copy.deepcopy(BASE)
+    cfg["risk"]["risk_per_trade_pct"] = 5.0
+    with pytest.raises(ConfigError, match="상한"):
+        cs.load(write(tmp_path, cfg))
+
+
+def test_절대상한_2퍼센트_초과시_예외(tmp_path):
+    cfg = copy.deepcopy(BASE)
+    cfg["risk"]["max_risk_per_trade_pct"] = 3.0
+    with pytest.raises(ConfigError, match="2.0"):
+        cs.load(write(tmp_path, cfg))
+
+
+def test_손절강제_해제불가(tmp_path):
+    cfg = copy.deepcopy(BASE)
+    cfg["risk"]["require_stop_loss"] = False
+    with pytest.raises(ConfigError, match="require_stop_loss"):
+        cs.load(write(tmp_path, cfg))
+
+
+def test_일일한도가_주간한도보다_크면_예외(tmp_path):
+    cfg = copy.deepcopy(BASE)
+    cfg["risk"]["daily_loss_limit_pct"] = 9.0
+    with pytest.raises(ConfigError, match="일일 손실한도"):
+        cs.load(write(tmp_path, cfg))
+
+
+def test_전략_파라미터_5개이상이면_과최적화_차단(tmp_path):
+    cfg = copy.deepcopy(BASE)
+    cfg["strategies"]["trend_breakout"]["params"]["extra_param"] = 1
+    with pytest.raises(ConfigError, match="과최적화"):
+        cs.load(write(tmp_path, cfg))
+
+
+def test_가중치합_1아니면_예외(tmp_path):
+    cfg = copy.deepcopy(BASE)
+    cfg["strategies"]["trend_breakout"]["weight"] = 0.9
+    with pytest.raises(ConfigError, match="가중치"):
+        cs.load(write(tmp_path, cfg))
+
+
+def test_활성전략_없으면_예외(tmp_path):
+    cfg = copy.deepcopy(BASE)
+    for s in cfg["strategies"].values():
+        s["enabled"] = False
+    with pytest.raises(ConfigError, match="활성화된 전략"):
+        cs.load(write(tmp_path, cfg))
+
+
+def test_활성자산_없으면_예외(tmp_path):
+    cfg = copy.deepcopy(BASE)
+    for u in cfg["universe"]:
+        u["enabled"] = False
+    with pytest.raises(ConfigError, match="거래 대상"):
+        cs.load(write(tmp_path, cfg))
+
+
+def test_live모드_승인없이_차단(tmp_path, monkeypatch):
+    cfg = copy.deepcopy(BASE)
+    cfg["run"]["mode"] = "live"
+    monkeypatch.delenv("RUN_MODE", raising=False)
+    monkeypatch.delenv("LIVE_TRADING_APPROVED", raising=False)
+    with pytest.raises(ConfigError, match="LIVE_TRADING_APPROVED"):
+        cs.load(write(tmp_path, cfg))

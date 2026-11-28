@@ -1,0 +1,21 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# 데이터·로그·산출물
+data/cache/
+data/raw/
+logs/
+reports/
+journal/*.csv
+journal/*.json
+*.parquet
+*.db
+
+# 킬스위치 (로컬 상태 파일)
+KILL_SWITCH

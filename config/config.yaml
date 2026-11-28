@@ -1,0 +1,124 @@
+# =====================================================
+# futures-bot 운용 설정
+# 리스크 항목은 안전장치이므로 변경 시 의도적 검토 필요
+# =====================================================
+
+run:
+  mode: paper              # backtest | paper | live
+  timeframe: 1d            # 1d | 4h | 1h | 15m
+  schedule_cron: "5 14 * * 1-5"   # 뉴욕 개장 후 집행 (UTC)
+
+account:
+  base_currency: USD
+  equity: 10000
+  margin_buffer_pct: 30    # 증거금 버퍼 최소 유지율
+
+# ── 대상 자산 ────────────────────────────────────
+# enabled: false 로 즉시 비활성화 가능
+universe:
+  - symbol: GLD
+    name: 금 ETF
+    sector: PRECIOUS
+    multiplier: 1
+    tick_size: 0.01
+    enabled: true
+  - symbol: USO
+    name: WTI 원유 ETF
+    sector: ENERGY
+    multiplier: 1
+    tick_size: 0.01
+    enabled: true
+  - symbol: SLV
+    name: 은 ETF
+    sector: PRECIOUS
+    multiplier: 1
+    tick_size: 0.01
+    enabled: false
+  - symbol: UNG
+    name: 천연가스 ETF
+    sector: ENERGY
+    multiplier: 1
+    tick_size: 0.01
+    enabled: false
+  # 실물선물 전환 시 예시 (STEP 10 이후)
+  # - symbol: GC
+  #   sector: PRECIOUS
+  #   multiplier: 100        # 금 선물 1계약 = 100온스
+  #   tick_size: 0.1
+  #   enabled: false
+
+# ── 리스크 한도 (하드 리밋) ─────────────────────
+risk:
+  risk_per_trade_pct: 0.5        # 1회 거래 리스크 (계좌 %)
+  max_risk_per_trade_pct: 1.0    # 절대 상한
+  daily_loss_limit_pct: 2.0      # 도달 시 당일 신규진입 중단
+  weekly_loss_limit_pct: 5.0     # 도달 시 주간 중단 + 점검 리포트
+  max_positions_total: 4
+  max_positions_per_sector: 2
+  max_correlation: 0.70          # 초과 자산 동시 진입 금지
+  correlation_lookback_days: 60
+  require_stop_loss: true        # 손절 없는 신호 무효 처리
+  kill_switch_file: KILL_SWITCH
+
+# ── 전략 ─────────────────────────────────────────
+# weight: 신호 결합 가중치 / params: 각 4개 이하 (과최적화 방지)
+strategies:
+  trend_breakout:
+    enabled: true
+    weight: 0.5
+    params:
+      donchian_period: 55
+      adx_period: 14
+      adx_min: 25
+      atr_stop_mult: 2.5
+  mean_reversion:
+    enabled: true
+    weight: 0.3
+    params:
+      bb_period: 20
+      bb_std: 2.0
+      rsi_period: 14
+      rsi_oversold: 30
+  macro_event:
+    enabled: true
+    weight: 0.2
+    params:
+      pre_event_hours: 24        # 이벤트 전 포지션 축소 시작
+      post_event_hours: 2        # 이벤트 후 진입 대기
+      size_reduction_pct: 50     # 이벤트 전 축소율
+      block_new_entry: true
+
+# ── 뉴스 센티먼트 (독립 신호 아님 / 가중치 조정 전용) ──
+sentiment_filter:
+  enabled: false                 # STEP 4 이후 활성화
+  boost_threshold: 7             # 점수 이상이면 신호 강화
+  block_threshold: -7            # 점수 이하면 반대방향 신호 차단
+  max_weight_adjust: 0.25        # 가중치 조정 상한 ±25%
+
+# ── 집행 ─────────────────────────────────────────
+execution:
+  order_type: limit
+  limit_offset_pct: 0.05
+  order_ttl_minutes: 30          # 미체결 자동 취소
+  retry_attempts: 3
+  retry_backoff_sec: 2
+  slippage_assumption_pct: 0.05
+  commission_per_share: 0.005
+
+# ── 백테스트 ─────────────────────────────────────
+backtest:
+  start: "2015-01-01"
+  end: "2025-12-31"
+  in_sample_ratio: 0.6           # 나머지 0.4 = OOS
+  walk_forward_folds: 5
+  pass_criteria:
+    min_profit_factor: 1.3
+    max_drawdown_pct: 20.0
+    min_oos_ratio: 0.6           # OOS 성과 / 인샘플 성과
+
+# ── 리포트 ───────────────────────────────────────
+reporting:
+  daily: true
+  weekly: true
+  channel: telegram              # telegram | file | both
+  output_dir: reports

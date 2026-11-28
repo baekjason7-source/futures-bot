@@ -1,0 +1,58 @@
+# futures-bot
+
+금·원유 등 상품 선물 규칙 기반 자동매매 시스템.
+
+> **검증 단계입니다. 실거래에 사용하지 마십시오.**
+> 선물·레버리지 상품은 원금을 초과하는 손실이 발생할 수 있습니다.
+> 본 저장소는 백테스트·페이퍼 검증을 목적으로 하며, 수익을 보장하지 않습니다.
+
+## 설계 목표
+
+고승률이 아니라 **기대값 > 0 + 최대낙폭 통제**. 자본보존 > 기대값 > 거래빈도 순.
+
+## 구조
+
+| 디렉터리 | 역할 |
+|---|---|
+| `trading/data` | 시세 수집·정규화·품질검증 |
+| `trading/features` | 지표 계산 (ATR, ADX, RSI, 볼린저, 변동성 레짐) |
+| `trading/signals` | 전략별 신호 생성 (전략 1개 = 파일 1개) |
+| `trading/risk` | 포지션 사이징, 손실한도, 상관관계 제한, 킬스위치 |
+| `trading/execution` | 브로커 어댑터 (paper / ibkr) |
+| `trading/backtest` | 이벤트 드리븐 백테스터 + 성과지표 |
+| `trading/journal` | 거래일지, 일간·주간 리포트 |
+| `trading/monitor` | 헬스체크, 이상징후 알림 |
+
+상세 설계: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+구축 프롬프트: [`docs/TRADING_SYSTEM_PROMPT.md`](docs/TRADING_SYSTEM_PROMPT.md)
+
+## 시작하기
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env          # 값 입력
+python -m config.settings     # 설정 검증
+pytest -q                     # 테스트
+```
+
+## 실거래 차단 구조
+
+실거래 모드는 아래 **두 조건 모두** 충족 시에만 기동합니다.
+
+1. `config/config.yaml` → `run.mode: live`
+2. 환경변수 `LIVE_TRADING_APPROVED=YES`
+
+하나라도 없으면 설정 로드 단계에서 예외가 발생합니다.
+
+## 진행 현황
+
+- [x] STEP 1 — 아키텍처 설계 + 스켈레톤 + config 스키마
+- [ ] STEP 2 — 데이터 레이어
+- [ ] STEP 3 — 지표 레이어
+- [ ] STEP 4 — 전략 S1~S3
+- [ ] STEP 5 — 리스크 엔진
+- [ ] STEP 6 — 백테스터
+- [ ] STEP 7 — 백테스트 판정
+- [ ] STEP 8 — PaperBroker + 페이퍼 운영
+- [ ] STEP 9 — 모니터링
+- [ ] STEP 10 — 실거래 전환 (별도 승인)
