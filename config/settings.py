@@ -42,6 +42,7 @@ class Instrument:
     multiplier: float
     tick_size: float
     enabled: bool = True
+    strategy_weights: Optional[Dict[str, float]] = None  # 미지정 시 전략 기본 가중치
 
 
 @dataclass(frozen=True)
@@ -91,6 +92,21 @@ class StrategyConfig:
 
 
 @dataclass(frozen=True)
+class GuardConfig:
+    """가드 설정. 신호를 생성하지 않으므로 가중치가 없다."""
+    name: str
+    enabled: bool
+    params: Dict[str, Any] = field(default_factory=dict)
+
+    def validate(self) -> None:
+        if len(self.params) > 4:
+            raise ConfigError(f"가드 '{self.name}' 파라미터는 4개 이하여야 합니다")
+
+    def p(self, key: str, default: Any = None) -> Any:
+        return self.params.get(key, default)
+
+
+@dataclass(frozen=True)
 class PassCriteria:
     min_profit_factor: float
     max_drawdown_pct: float
@@ -108,6 +124,7 @@ class Settings:
     universe: List[Instrument]
     risk: RiskLimits
     strategies: Dict[str, StrategyConfig]
+    guards: Dict[str, GuardConfig]
     sentiment: Dict[str, Any]
     execution: Dict[str, Any]
     backtest: Dict[str, Any]
@@ -127,6 +144,21 @@ class Settings:
     @property
     def is_live(self) -> bool:
         return self.mode == "live"
+
+    def guard(self, name: str) -> Optional[GuardConfig]:
+        g = self.guards.get(name)
+        return g if (g and g.enabled) else None
+
+    def weights_for(self, symbol: str) -> Dict[str, float]:
+        """해당 자산의 전략 가중치. 자산별 설정이 없으면 전략 기본값."""
+        try:
+            override = self.instrument(symbol).strategy_weights
+        except ConfigError:
+            override = None
+        if override:
+            return {k: v for k, v in override.items()
+                    if k in self.strategies and self.strategies[k].enabled}
+        return {s.name: s.weight for s in self.active_strategies}
 
     def instrument(self, symbol: str) -> Instrument:
         for i in self.universe:
@@ -172,6 +204,8 @@ def load(path: Path | str = DEFAULT_CONFIG) -> Settings:
             multiplier=float(u.get("multiplier", 1)),
             tick_size=float(u.get("tick_size", 0.01)),
             enabled=bool(u.get("enabled", True)),
+            strategy_weights=(dict(u["strategy_weights"])
+                              if u.get("strategy_weights") else None),
         )
         for u in cfg.get("universe", [])
     ]
@@ -199,6 +233,32 @@ def load(path: Path | str = DEFAULT_CONFIG) -> Settings:
     if abs(total_w - 1.0) > 0.01:
         raise ConfigError(f"활성 전략 가중치 합이 1.0 이 아닙니다 (현재: {total_w:.2f})")
 
+    # ── 가드 ─────────────────────────────────────
+    guards: Dict[str, GuardConfig] = {}
+    for name, g in (cfg.get("guards") or {}).items():
+        gc = GuardConfig(
+            name=name,
+            enabled=bool(g.get("enabled", False)),
+            params=dict(g.get("params") or {}),
+        )
+        gc.validate()
+        guards[name] = gc
+
+    # ── 자산별 전략 가중치 검증 ──────────────────
+    for inst in universe:
+        if not (inst.enabled and inst.strategy_weights):
+            continue
+        unknown = set(inst.strategy_weights) - set(strategies)
+        if unknown:
+            raise ConfigError(f"{inst.symbol}: 알 수 없는 전략 가중치 {sorted(unknown)}")
+        active_sum = sum(
+            w for k, w in inst.strategy_weights.items() if strategies[k].enabled
+        )
+        if abs(active_sum - 1.0) > 0.01:
+            raise ConfigError(
+                f"{inst.symbol}: 활성 전략 가중치 합이 1.0 이 아닙니다 (현재 {active_sum:.2f})"
+            )
+
     bt = cfg.get("backtest", {})
     pc = PassCriteria(**bt.get("pass_criteria", {}))
 
@@ -212,6 +272,7 @@ def load(path: Path | str = DEFAULT_CONFIG) -> Settings:
         universe=universe,
         risk=risk,
         strategies=strategies,
+        guards=guards,
         sentiment=dict(cfg.get("sentiment_filter") or {}),
         execution=dict(cfg.get("execution") or {}),
         backtest={k: v for k, v in bt.items() if k != "pass_criteria"},
@@ -237,4 +298,8 @@ if __name__ == "__main__":
     print(f"기준자본    : {s.equity:,.0f} {s.base_currency}")
     print(f"거래대상    : {', '.join(i.symbol for i in s.active_universe)}")
     print(f"활성전략    : {', '.join(x.name for x in s.active_strategies)}")
+    print(f"활성가드    : {', '.join(n for n, g in s.guards.items() if g.enabled) or '없음'}")
     print(f"거래당리스크: {s.risk.risk_per_trade_pct}%")
+    for i in s.active_universe:
+        w = ", ".join(f"{k} {v:.0%}" for k, v in s.weights_for(i.symbol).items())
+        print(f"  {i.symbol:<5}: {w}")

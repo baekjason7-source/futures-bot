@@ -40,6 +40,7 @@ class BlockReason(str, Enum):
     KILL_SWITCH = "킬스위치 작동"
     SIZE_TOO_SMALL = "계산된 수량 0"
     SENTIMENT_BLOCK = "뉴스 센티먼트 역방향"
+    DIRECTION_CONFLICT = "전략 간 방향 불일치"
     EVENT_WINDOW = "이벤트 구간 신규진입 차단"
     STALE_DATA = "데이터 지연·결측"
 

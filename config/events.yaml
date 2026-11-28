@@ -1,0 +1,39 @@
+# =====================================================
+# 매크로 이벤트 캘린더
+#
+# 주의: explicit 목록은 담당자가 직접 유지해야 한다.
+#       확정 일정을 임의로 추정해 넣으면 잘못된 구간에서
+#       진입이 차단되거나 허용된다.
+#
+# 출처
+#   FOMC : federalreserve.gov/monetarypolicy/fomccalendars.htm
+#   CPI  : bls.gov/schedule/news_release/cpi.htm
+#   OPEC : opec.org/opec_web/en/press_room/meetings.htm
+#   EIA  : eia.gov/petroleum/supply/weekly (주간 재고, 매주 수요일)
+#
+# 시각은 모두 UTC 로 기재한다.
+# =====================================================
+
+# 반복 일정 (요일·시각 기반)
+recurring:
+  - name: EIA 주간 원유재고
+    weekday: 2            # 0=월 ... 6=일 (수요일)
+    hour: 15
+    minute: 30
+    symbols: [USO, UNG]   # 영향 자산 (미지정 시 전체)
+    impact: high
+
+# 확정 일정 (UTC)
+# 예시 형식 — 실제 일정으로 교체할 것
+explicit: []
+  # - name: FOMC 금리결정
+  #   at: "2026-12-16T19:00:00Z"
+  #   symbols: []          # 비우면 전 자산
+  #   impact: high
+  # - name: 미국 CPI
+  #   at: "2026-12-10T13:30:00Z"
+  #   impact: high
+  # - name: OPEC+ 회의
+  #   at: "2026-12-07T10:00:00Z"
+  #   symbols: [USO]
+  #   impact: high
