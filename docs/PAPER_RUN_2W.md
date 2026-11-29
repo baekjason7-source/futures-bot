@@ -23,8 +23,8 @@
 |---|---|
 | 스케줄 | 평일 21:35 UTC (뉴욕 16:35, 정규장 종료 직후) |
 | 러너 | GitHub Actions `ubuntu-latest` |
-| 상태 유지 | `data/paper_state.json` · `journal/` 을 저장소에 자동 커밋 |
-| 산출물 | Actions 아티팩트 90일 보관 + 저장소 `reports/` |
+| 상태 유지 | `data/paper_state.json` · `journal/trades.csv` · `journal/cycles.jsonl` 자동 커밋 |
+| 산출물 | Actions 아티팩트 90일 보관 (`reports/` 는 gitignore 대상) |
 | 긴급 정지 | 저장소에 `KILL_SWITCH` 파일 추가 → 다음 사이클에 전 포지션 청산 |
 
 러너는 매 실행마다 초기화되므로 상태를 커밋으로 넘긴다.

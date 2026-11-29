@@ -206,3 +206,42 @@ def test_실거래모드는_브로커없이_기동불가(tmp_path):
     st.mode = "live"
     with pytest.raises(RuntimeError, match="실거래 브로커"):
         TradingSession(st, journal=Journal(tmp_path / "j", tmp_path / "r"))
+
+
+def test_거래없어도_상태가_저장된다(session):
+    """자동화 환경에서 상태 파일이 없으면 커밋할 대상이 없어 기록이 쌓이지 않는다.
+
+    과거 CI 에서 거래가 없는 날 상태가 저장되지 않아 매일 초기 상태로
+    되돌아가는 결함이 있었다.
+    """
+    state = session._tmp / "paper.json"
+    assert not state.exists()
+
+    # 가격이 일정하면 돌파가 성립하지 않고 ATR 이 0 이므로 신호가 나오지 않는다
+    # (무작위 보행은 우연히 돌파를 만들 수 있어 전제를 보장하지 못한다)
+    def flat_load(symbol, timeframe, **kw):
+        from trading.data.quality import QualityReport
+        df = breakout_frame(breakout=False)
+        for c in ("open", "high", "low", "close"):
+            df[c] = 100.0
+        return df, QualityReport(symbol=symbol, timeframe=timeframe, rows=len(df))
+
+    import trading.execution.runner as runner_mod
+    original = runner_mod.load_ohlcv
+    runner_mod.load_ohlcv = flat_load
+    try:
+        rep = session.cycle(now=NOW)
+    finally:
+        runner_mod.load_ohlcv = original
+
+    assert not rep.orders, f"거래가 없어야 한다: {rep.orders}"
+    assert state.exists(), "거래가 없어도 상태 파일이 생성되어야 한다"
+
+
+def test_일주손익_경계가_상태에_보존된다(session):
+    session.cycle(now=NOW)
+    session.broker.save()
+    from trading.execution import PaperBroker
+    reloaded = PaperBroker(10_000, state_path=session._tmp / "paper.json")
+    assert reloaded._day is not None, "일자 경계가 저장되어야 한다"
+    assert reloaded._week is not None, "주차 경계가 저장되어야 한다"

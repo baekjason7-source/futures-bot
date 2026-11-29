@@ -223,6 +223,11 @@ class TradingSession:
                     )
 
         # ── 7. 기록 ──────────────────────────────
+        # 거래가 없어도 상태를 저장한다. 일·주 손익 경계 추적이 유지되어야 하고,
+        # 상태 파일이 없으면 자동화 환경에서 커밋할 대상도 없다.
+        if hasattr(self.broker, "save"):
+            self.broker.save()
+
         final = self.broker.account()
         rep.account_equity = final.equity
         self.journal.record_cycle({
