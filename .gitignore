@@ -10,6 +10,7 @@ venv/
 # 데이터·로그·산출물
 data/cache/
 data/raw/
+data/cot/        # COT 캐시 — 저장소에 두면 고정된 과거 데이터를 영구 사용하게 된다
 logs/
 reports/
 *.parquet

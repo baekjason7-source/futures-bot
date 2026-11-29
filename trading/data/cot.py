@@ -29,6 +29,7 @@ log = logging.getLogger(__name__)
 ENDPOINT = "https://publicreporting.cftc.gov/resource/6dca-aqww.json"
 CACHE_DIR = Path("data/cot")
 PUBLICATION_LAG_DAYS = 6          # 보고 기준일(화) → 다음 월요일
+MAX_CACHE_AGE_DAYS = 14           # 캐시 최신 보고일 허용 경과일 (주간 보고 2회분)
 PAGE = 5000
 RETRY = 3
 BACKOFF_SEC = 2
@@ -143,7 +144,14 @@ def fetch(
         df = pd.read_csv(path, index_col=0, parse_dates=True)
         df.index = pd.to_datetime(df.index, utc=True)
         if not df.empty:
-            return df
+            # 주간 보고이므로 최신 보고일이 MAX_CACHE_AGE_DAYS 를 넘으면
+            # 캐시를 신뢰하지 않는다. TTL 이 없으면 고정된 과거 데이터를
+            # 영구히 쓰게 된다.
+            age = (pd.Timestamp.now(tz="UTC") - df.index[-1]).days
+            if age <= MAX_CACHE_AGE_DAYS:
+                return df
+            log.info("COT 캐시가 %d일 경과 (%s) — 다시 수집합니다",
+                     age, df.index[-1].date())
 
     rows: List[dict] = []
     offset = 0

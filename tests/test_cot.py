@@ -245,3 +245,47 @@ def test_주간데이터_검증기():
     bad.iloc[5, bad.columns.get_loc("comm_long")] = -1
     assert any("음수" in m for m in validate(bad, "불량"))
     assert validate(good.iloc[0:0], "빈") == ["빈: 비어 있음"]
+
+
+def test_캐시가_오래되면_신뢰하지_않는다(tmp_path, monkeypatch):
+    """COT 캐시에 TTL 이 없으면 고정된 과거 데이터를 영구히 쓰게 된다."""
+    import pandas as pd
+
+    from trading.data import cot
+
+    old = weekly_frame(n=50, start="2020-01-07")      # 최신 보고일이 수년 전
+    path = tmp_path / "X.csv"
+    old.to_csv(path)
+
+    calls = {"n": 0}
+
+    def fake_request(params):
+        calls["n"] += 1
+        return []        # 수집 시도 자체를 확인하는 것이 목적
+
+    monkeypatch.setattr(cot, "_request", fake_request)
+    monkeypatch.setattr(cot, "CACHE_DIR", tmp_path)
+
+    with pytest.raises(cot.CotError):
+        cot.fetch("X", cache_root=tmp_path)
+    assert calls["n"] >= 1, "오래된 캐시를 그대로 반환하면 안 된다"
+
+
+def test_최신_캐시는_재사용한다(tmp_path, monkeypatch):
+    import pandas as pd
+
+    from trading.data import cot
+
+    fresh = weekly_frame(n=50)
+    fresh.index = pd.date_range(
+        end=pd.Timestamp.now(tz="UTC").normalize(), periods=50, freq="7D", tz="UTC"
+    )
+    fresh.index.name = "report_date"
+    (tmp_path / "Y.csv").write_text(fresh.to_csv(), encoding="utf-8")
+
+    def fail_request(params):
+        raise AssertionError("최신 캐시가 있으면 수집하지 않아야 한다")
+
+    monkeypatch.setattr(cot, "_request", fail_request)
+    out = cot.fetch("Y", cache_root=tmp_path)
+    assert len(out) == 50
