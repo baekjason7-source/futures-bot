@@ -1,0 +1,198 @@
+"""거래 사이클 실행기 테스트 — 네트워크 불필요(데이터 주입)"""
+
+from dataclasses import replace
+from datetime import datetime, timezone
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import config.settings as cs
+from trading.backtest.costs import CostModel
+from trading.execution import PaperBroker, TradingSession
+from trading.journal import Journal
+from trading.types import Side
+
+NOW = datetime(2026, 11, 28, 15, 0, tzinfo=timezone.utc)
+
+
+def breakout_frame(n=300, breakout=True, seed=0):
+    """마지막 봉에서 상단 돌파가 발생하는 OHLCV."""
+    idx = pd.bdate_range(end=NOW, periods=n, tz="UTC")
+    rng = np.random.default_rng(seed)
+    close = 100 + np.cumsum(rng.normal(0.05, 0.8, n))
+    close = np.maximum(close, 10.0)
+    if breakout:
+        close[-1] = close[:-1].max() * 1.08        # 직전 고가 돌파
+    df = pd.DataFrame({
+        "open": close, "high": close * 1.01, "low": close * 0.99,
+        "close": close, "volume": 1_000_000.0,
+    }, index=idx)
+    return df
+
+
+@pytest.fixture
+def session(tmp_path, monkeypatch):
+    """load_ohlcv 를 합성 데이터로 대체한 세션."""
+    st = cs.load()
+    st.risk = replace(st.risk, kill_switch_file=str(tmp_path / "KILL_SWITCH"))
+
+    frames = {"GLD": breakout_frame(seed=1), "USO": breakout_frame(seed=2,
+                                                                  breakout=False)}
+
+    def fake_load(symbol, timeframe, **kw):
+        from trading.data.quality import QualityReport
+        df = frames[symbol]
+        return df, QualityReport(symbol=symbol, timeframe=timeframe, rows=len(df))
+
+    monkeypatch.setattr("trading.execution.runner.load_ohlcv", fake_load)
+
+    broker = PaperBroker(
+        st.equity, cost=CostModel(), state_path=tmp_path / "paper.json",
+        multipliers={i.symbol: i.multiplier for i in st.universe},
+        margin_rates={i.symbol: i.margin_rate for i in st.universe},
+    )
+    journal = Journal(tmp_path / "journal", tmp_path / "reports")
+    s = TradingSession(st, broker=broker, journal=journal)
+    s._frames = frames
+    s._tmp = tmp_path
+    return s
+
+
+# ── 정상 사이클 ──────────────────────────────────
+
+def test_돌파발생시_주문제출(session):
+    rep = session.cycle(now=NOW)
+    assert not rep.halted
+    assert rep.orders, rep.summary()
+    assert rep.orders[0]["symbol"] == "GLD"
+    assert rep.orders[0]["risk_pct"] <= 0.5
+    assert "GLD" in session.broker.positions()
+
+
+def test_주문은_거래일지에_기록(session):
+    session.cycle(now=NOW)
+    rows = session.journal.read_trades()
+    assert rows and rows[0]["event"] == "진입"
+    assert rows[0]["symbol"] == "GLD"
+
+
+def test_사이클_기록_저장(session):
+    session.cycle(now=NOW)
+    cycles = session.journal.read_cycles()
+    assert len(cycles) == 1
+    assert "equity" in cycles[0]
+
+
+def test_중복진입_없음(session):
+    session.cycle(now=NOW)
+    qty = session.broker.positions()["GLD"].quantity
+    session.cycle(now=NOW)
+    assert session.broker.positions()["GLD"].quantity == qty
+
+
+def test_돌파없는_종목은_주문없음(session):
+    rep = session.cycle(now=NOW)
+    assert "USO" not in [o["symbol"] for o in rep.orders]
+
+
+# ── 헬스체크 연동 ────────────────────────────────
+
+def test_킬스위치시_거래중단및_청산(session):
+    session.cycle(now=NOW)
+    assert session.broker.positions()
+
+    (session._tmp / "KILL_SWITCH").write_text("stop")
+    rep = session.cycle(now=NOW)
+    assert rep.halted
+    assert not session.broker.positions(), "전 포지션 청산"
+    assert not rep.orders
+    assert (session._tmp / "journal" / "alerts.log").exists()
+
+
+def test_손실한도_도달시_중단(session):
+    session.cycle(now=NOW)
+    session.broker.realized_today = -session.broker.initial_equity * 0.05
+    rep = session.cycle(now=NOW)
+    assert rep.halted
+    assert any(i.code == "DAILY_LOSS" for i in rep.health.critical)
+
+
+def test_데이터오류시_해당종목_제외(session, monkeypatch):
+    from trading.data.base import DataQualityError
+
+    def fail_load(symbol, timeframe, **kw):
+        if symbol == "USO":
+            raise DataQualityError("수집 실패")
+        from trading.data.quality import QualityReport
+        df = session._frames[symbol]
+        return df, QualityReport(symbol=symbol, timeframe=timeframe, rows=len(df))
+
+    monkeypatch.setattr("trading.execution.runner.load_ohlcv", fail_load)
+    rep = session.cycle(now=NOW)
+    assert "USO" in rep.data_errors
+    assert rep.orders, "정상 종목은 계속 처리"
+
+
+# ── 청산·트레일링 ────────────────────────────────
+
+def test_손절도달시_청산기록(session):
+    session.cycle(now=NOW)
+    pos = session.broker.positions()["GLD"]
+    # 다음 사이클에서 가격이 손절가 아래로 내려간 상황을 만든다
+    df = session._frames["GLD"].copy()
+    df.iloc[-1, df.columns.get_loc("close")] = pos.stop_price * 0.9
+    session._frames["GLD"] = df
+
+    rep = session.cycle(now=NOW)
+    assert rep.closed and rep.closed[0]["reason"] == "손절"
+    assert "GLD" not in session.broker.positions()
+    events = [r["event"] for r in session.journal.read_trades()]
+    assert "청산" in events
+
+
+def test_트레일링_갱신(session):
+    session.cycle(now=NOW)
+    before = session.broker.positions()["GLD"].stop_price
+    df = session._frames["GLD"].copy()
+    loc = df.columns.get_loc("high")
+    df.iloc[-1, loc] = df["high"].iloc[-1] * 1.3        # 고가 급등
+    session._frames["GLD"] = df
+    rep = session.cycle(now=NOW)
+    after = session.broker.positions()["GLD"].stop_price
+    assert after > before
+    assert rep.trailing_updates
+
+
+# ── 리포트 ───────────────────────────────────────
+
+def test_일간리포트_생성(session):
+    session.cycle(now=NOW)
+    p = session.journal.daily_report(session.broker.account(), now=NOW)
+    text = p.read_text(encoding="utf-8")
+    assert "일간 리포트" in text and "계좌 현황" in text
+    assert "GLD" in text
+
+
+def test_주간리포트_생성(session):
+    session.cycle(now=NOW)
+    p = session.journal.weekly_report(session.broker.account(), now=NOW)
+    assert "주간 리포트" in p.read_text(encoding="utf-8")
+
+
+def test_차단사유_리포트에_집계(session):
+    session.cycle(now=NOW)
+    session.journal.record_cycle({"blocked": {"테스트차단": 3}, "orders": [],
+                                  "closed": [], "health": []})
+    p = session.journal.daily_report(session.broker.account(), now=NOW)
+    text = p.read_text(encoding="utf-8")
+    assert "차단된 신호" in text and "테스트차단" in text
+
+
+# ── 실거래 차단 ──────────────────────────────────
+
+def test_실거래모드는_브로커없이_기동불가(tmp_path):
+    st = cs.load()
+    st.mode = "live"
+    with pytest.raises(RuntimeError, match="실거래 브로커"):
+        TradingSession(st, journal=Journal(tmp_path / "j", tmp_path / "r"))

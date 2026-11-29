@@ -7,6 +7,7 @@ trading/types.py — 시스템 전역 계약(Contract) 정의
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
@@ -188,3 +189,19 @@ class Context:
     sentiment_score: Optional[float] = None   # 뉴스 점수 (가중치 조정 전용)
     upcoming_events: list = field(default_factory=list)
     extra: Dict[str, Any] = field(default_factory=dict)
+
+
+# ══════════════════════════════════════════════════
+# 멱등키
+# ══════════════════════════════════════════════════
+
+def make_idempotency_key(
+    symbol: str, side: Side, strategy: str, bar_time: datetime
+) -> str:
+    """동일 봉·동일 전략·동일 방향 주문의 중복 제출을 차단하는 키.
+
+    집행 레이어가 아니라 여기에 둔다. 리스크 엔진과 집행 레이어가
+    모두 필요로 하므로, 한쪽에 두면 순환 의존이 생긴다.
+    """
+    raw = f"{symbol}|{side.value}|{strategy}|{bar_time.isoformat()}"
+    return hashlib.sha256(raw.encode()).hexdigest()[:24]

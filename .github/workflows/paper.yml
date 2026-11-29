@@ -1,0 +1,85 @@
+# 페이퍼 거래 자동 실행
+#
+# 주의
+#  - 페이퍼 전용이다. 실거래 주문은 전송하지 않는다(어댑터 미구현).
+#  - GitHub Actions 러너는 매 실행마다 초기화되므로, 사이클 간 상태를
+#    유지하기 위해 data/paper_state.json 과 journal/ 을 저장소에 커밋한다.
+#    이 커밋이 원치 않으면 commit-state 단계를 제거하고 VPS·로컬 cron 으로
+#    운영한다(docs/OPERATIONS.md 참조).
+#  - 수동 실행: Actions 탭 → Paper trading cycle → Run workflow
+
+name: Paper trading cycle
+
+on:
+  schedule:
+    # 21:35 UTC = 뉴욕 16:35 (정규장 종료 직후). 분봉을 :00 에서 비켜 둔다.
+    - cron: '35 21 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: paper-cycle
+  cancel-in-progress: false
+
+jobs:
+  cycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: 의존성 설치
+        run: pip install -r requirements.txt
+
+      - name: 설정 검증
+        run: python -m config.settings
+
+      - name: 테스트
+        run: python -m pytest tests -q
+
+      - name: 거래 사이클 실행
+        run: python -m trading.execution.cli --report --verbose
+
+      - name: 주간 리포트 (금요일)
+        if: ${{ github.event_name == 'schedule' }}
+        run: |
+          if [ "$(date -u +%u)" = "5" ]; then
+            python -m trading.execution.cli --status
+            python - <<'PY'
+          import config.settings as cs
+          from trading.execution import TradingSession
+          s = TradingSession(cs.load())
+          print("주간 리포트:", s.journal.weekly_report(s.broker.account()))
+          PY
+          fi
+
+      - name: 리포트 업로드
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ github.run_number }}
+          path: |
+            reports/
+            journal/alerts.log
+          retention-days: 90
+          if-no-files-found: ignore
+
+      - name: 상태 커밋
+        if: ${{ github.event_name == 'schedule' }}
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f data/paper_state.json journal/trades.csv journal/cycles.jsonl 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "상태 변화 없음 — 커밋 생략"
+          else
+            git commit -m "chore(paper): 거래 사이클 상태 갱신 [skip ci]"
+            git push
+          fi

@@ -25,6 +25,8 @@
 
 상세 설계: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 백테스트 판정: [`docs/BACKTEST_ANALYSIS.md`](docs/BACKTEST_ANALYSIS.md)
+운영 가이드: [`docs/OPERATIONS.md`](docs/OPERATIONS.md)
+실거래 체크리스트: [`docs/LIVE_CHECKLIST.md`](docs/LIVE_CHECKLIST.md)
 구축 프롬프트: [`docs/TRADING_SYSTEM_PROMPT.md`](docs/TRADING_SYSTEM_PROMPT.md)
 
 ## 시작하기
@@ -34,7 +36,14 @@ pip install -r requirements.txt
 cp .env.example .env          # 값 입력
 python -m config.settings     # 설정 검증
 pytest -q                     # 테스트
+
+python -m trading.data.cli            # 데이터 품질 점검
+python -m trading.risk.cli            # 신호·리스크 드라이런(주문 미전송)
+python -m trading.backtest.cli        # 백테스트 + 검증 + 판정
+python -m trading.execution.cli --report   # 페이퍼 사이클 1회
 ```
+
+긴급 정지: `touch KILL_SWITCH` (다음 사이클에서 전 포지션 청산)
 
 ## 실거래 차단 구조
 
@@ -54,6 +63,6 @@ pytest -q                     # 테스트
 - [x] STEP 5 — 리스크 엔진 (사이징·한도 8종·상관·킬스위치)
 - [x] STEP 6 — 백테스터 (이벤트 드리븐 + 검증 3종)
 - [x] STEP 7 — 백테스트 판정 ([분석서](docs/BACKTEST_ANALYSIS.md))
-- [ ] STEP 8 — PaperBroker + 페이퍼 운영
-- [ ] STEP 9 — 모니터링
-- [ ] STEP 10 — 실거래 전환 (별도 승인)
+- [x] STEP 8 — PaperBroker + 거래 사이클 실행기
+- [x] STEP 9 — 헬스체크·거래일지·리포트 (파일 로그)
+- [x] STEP 10 — 실거래 전환 체크리스트 ([문서](docs/LIVE_CHECKLIST.md)) — **전환 비권고**

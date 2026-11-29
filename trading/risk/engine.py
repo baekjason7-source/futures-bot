@@ -23,13 +23,12 @@ from typing import Dict, List, Mapping, Optional, Sequence
 
 import pandas as pd
 
-from trading.execution.base import make_idempotency_key
 from trading.risk import correlation as corr_mod
 from trading.risk import limits
 from trading.risk.sizing import SizingResult, calculate
 from trading.types import (
     AccountState, BlockedSignal, BlockReason, Context, Order, OrderStatus,
-    Position, Side, Signal,
+    Position, Side, Signal, make_idempotency_key,
 )
 
 

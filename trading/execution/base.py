@@ -7,18 +7,15 @@ PaperBroker(STEP 8) 와 실브로커 어댑터(STEP 10)는 동일 인터페이�
 
 from __future__ import annotations
 
-import hashlib
 from abc import ABC, abstractmethod
 from datetime import datetime
 from typing import Dict, List, Optional
 
-from trading.types import AccountState, Order, Position, Side
+from trading.types import (
+    AccountState, Order, Position, Side, make_idempotency_key,
+)
 
-
-def make_idempotency_key(symbol: str, side: Side, strategy: str, bar_time: datetime) -> str:
-    """동일 봉·동일 전략·동일 방향 주문의 중복 제출을 차단하는 키."""
-    raw = f"{symbol}|{side.value}|{strategy}|{bar_time.isoformat()}"
-    return hashlib.sha256(raw.encode()).hexdigest()[:24]
+__all__ = ["BrokerBase", "make_idempotency_key"]
 
 
 class BrokerBase(ABC):
