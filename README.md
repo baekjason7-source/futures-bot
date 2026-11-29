@@ -25,6 +25,7 @@
 
 상세 설계: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 백테스트 판정: [`docs/BACKTEST_ANALYSIS.md`](docs/BACKTEST_ANALYSIS.md)
+연구 종합: [`docs/RESEARCH_SYNTHESIS.md`](docs/RESEARCH_SYNTHESIS.md)
 운영 가이드: [`docs/OPERATIONS.md`](docs/OPERATIONS.md)
 실거래 체크리스트: [`docs/LIVE_CHECKLIST.md`](docs/LIVE_CHECKLIST.md)
 구축 프롬프트: [`docs/TRADING_SYSTEM_PROMPT.md`](docs/TRADING_SYSTEM_PROMPT.md)
@@ -64,7 +65,25 @@ python -m trading.execution.cli --report   # 페이퍼 사이클 1회
 표본을 5.4배로 늘린 20자산 측정에서 **거래당 기대값이 0과 구별되지 않는다**
 (t=0.80). 2자산의 통과는 표본 부족과 파라미터 선택 효과가 겹친 거짓 양성이었다.
 
-**실거래 자금 투입 비권고.** 상세: [`docs/BACKTEST_ANALYSIS.md`](docs/BACKTEST_ANALYSIS.md) 부록 A
+**실거래 자금 투입 비권고.**
+
+### 연구 종합 — 검정 6개 전부 음성, 그리고 그 이유
+
+| 연구 | 가설 | 결과 | 탐지 하한 | 실측 효과 |
+|---|---|---|---|---|
+| 돌파 전략 | 추세추종·평균회귀 | 탈락 | 0.067R | +0.027R |
+| CFTC 포지셔닝 | 상업세력 정보우위 / 투기 쏠림 역방향 | 탈락 | 0.086σ | -0.058σ / -0.045σ |
+| 주식 횡단면 | 모멘텀 / 저변동성 | 탈락 | 연 10~11% | 연 -4.4% / -2.6% |
+
+**모든 경우 실측 효과가 탐지 하한보다 작았다.** 연 3% 의 우위를 통계적으로
+확인하려면 156년의 데이터가 필요하다. 즉 "우위가 없다"가 아니라
+**"있어도 이 데이터로는 구별할 수 없다"** 가 정확하다.
+
+그러나 실무적 결론은 더 단호하다 — 통계적으로 확인할 수 없는 우위는
+운용 중에 '망가졌는지' 판정할 방법도 없다.
+
+바꿔야 할 것은 파라미터가 아니라 **폭(breadth)** 이다.
+상세: [`docs/RESEARCH_SYNTHESIS.md`](docs/RESEARCH_SYNTHESIS.md)
 
 ## 진행 현황
 

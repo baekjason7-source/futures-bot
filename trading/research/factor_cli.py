@@ -16,7 +16,7 @@ from typing import Dict
 import numpy as np
 import pandas as pd
 
-from trading.data import load_ohlcv
+from trading.data import get_provider, load_ohlcv
 from trading.data.quality import QualityPolicy
 from trading.research import factor_study as fs
 
@@ -37,16 +37,19 @@ def main(argv=None) -> int:
     print(f" 파라미터 : 모멘텀 {fs.MOM_LOOKBACK_MONTHS}-{fs.MOM_SKIP_MONTHS} / "
           f"변동성 {fs.VOL_LOOKBACK_DAYS}일 / 분위 {fs.QUANTILE:.0%} / "
           f"편도비용 {fs.COST_ONE_WAY:.2%}")
+    print(f" 가격기준 : {'총수익(배당 반영)' if fs.TOTAL_RETURN else '가격만'}")
     print(f" 구간     : 인샘플 {fs.IS_START}~{fs.IS_END} / "
           f"홀드아웃 {fs.OOS_START}~오늘")
     print(f" 임계 t값 : 인샘플 {fs.CRITICAL_T_IS} / 홀드아웃 {fs.CRITICAL_T_OOS}")
     print("=" * 92)
 
     policy = QualityPolicy(allow_stale=True)
+    provider = (get_provider(args.provider, total_return=fs.TOTAL_RETURN)
+                if args.provider == "yfinance" else args.provider)
     prices: Dict[str, pd.DataFrame] = {}
     for sym in fs.UNIVERSE:
         try:
-            df, _ = load_ohlcv(sym, "1d", provider=args.provider,
+            df, _ = load_ohlcv(sym, "1d", provider=provider,
                                policy=policy, strict=False)
             prices[sym] = df
         except Exception as e:

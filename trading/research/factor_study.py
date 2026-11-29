@@ -37,8 +37,12 @@ COST_ONE_WAY = 0.0010           # 편도 0.10%
 IS_START, IS_END = "2000-07-14", "2014-12-31"
 OOS_START, OOS_END = "2015-01-01", "2026-12-31"
 
-CRITICAL_T_IS = 2.24            # Bonferroni, 검정 2개
-CRITICAL_T_OOS = 1.96
+# 다중 검정 보정 (부칙 1, 4절)
+# 1차 측정에서 홀드아웃을 1회 열어보았으므로 소진으로 간주하고 임계값을 올렸다.
+# 이 가설군 누적 검정 4개(가설 2 × 열람 2) → α = 0.05/4 = 0.0125 양측 → |t| = 2.50
+CRITICAL_T_IS = 2.50
+CRITICAL_T_OOS = 2.50
+TOTAL_RETURN = True            # 배당 반영 (부칙 1, 3절)
 
 MONTHS_PER_YEAR = 12
 
@@ -191,11 +195,14 @@ def run_factor(
 def summarize(returns: pd.Series, label: str) -> FactorResult:
     r = returns.dropna()
     n = len(r)
+    nan = float("nan")
     if n < 2:
-        return FactorResult(label, n, *([float("nan")] * 7), returns=r)
+        return FactorResult(label, n, nan, nan, nan, nan, nan, nan, nan, nan,
+                            returns=r)
 
     mean, std = float(r.mean()), float(r.std(ddof=1))
-    t = mean / (std / np.sqrt(n)) if std > 0 else float("nan")
+    # 변동이 전혀 없는 구간(합성 데이터 등)은 t 값을 정의하지 않는다
+    t = mean / (std / np.sqrt(n)) if std > 1e-12 else float("nan")
     ann_ret = float((1 + r).prod() ** (MONTHS_PER_YEAR / n) - 1)
     ann_vol = std * np.sqrt(MONTHS_PER_YEAR)
     sharpe = (mean * MONTHS_PER_YEAR) / ann_vol if ann_vol > 0 else float("nan")
