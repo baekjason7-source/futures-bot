@@ -1,0 +1,11 @@
+{
+  "initial_equity": 10000.0,
+  "realized_pnl": 0.0,
+  "realized_today": 0.0,
+  "realized_week": 0.0,
+  "day": "2026-11-29",
+  "week": "2026-W48",
+  "positions": {},
+  "order_keys": [],
+  "saved_at": "2026-11-29T09:41:11.969224+00:00"
+}
