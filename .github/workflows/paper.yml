@@ -47,17 +47,14 @@ jobs:
       - name: 거래 사이클 실행
         run: python -m trading.execution.cli --report --verbose
 
+      # 금요일에만 주간 리포트를 추가 생성한다.
+      # (이전 구현은 들여쓰기된 heredoc 종료자 때문에 매주 실패했다)
       - name: 주간 리포트 (금요일)
-        if: ${{ github.event_name == 'schedule' }}
         run: |
           if [ "$(date -u +%u)" = "5" ]; then
-            python -m trading.execution.cli --status
-            python - <<'PY'
-          import config.settings as cs
-          from trading.execution import TradingSession
-          s = TradingSession(cs.load())
-          print("주간 리포트:", s.journal.weekly_report(s.broker.account()))
-          PY
+            python -m trading.execution.cli --weekly
+          else
+            echo "금요일이 아니므로 주간 리포트를 생성하지 않습니다 (오늘 $(date -u +%u))"
           fi
 
       - name: 리포트 업로드
@@ -72,7 +69,6 @@ jobs:
           if-no-files-found: ignore
 
       - name: 상태 커밋
-        if: ${{ github.event_name == 'schedule' }}
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
