@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from trading.data import load_ohlcv
 from trading.data.base import DataQualityError
 from trading.data.quality import QualityPolicy
-from trading.features import compute_features, required_bars
+from trading.features import compute_features, feature_params_from, feature_params_from, required_bars
 from trading.signals import build, evaluate
 from trading.types import AccountState, Context
 
@@ -45,6 +45,7 @@ def main(argv=None) -> int:
         return 2
 
     engine = build(st)
+    fparams = feature_params_from(st)
     if args.no_guard:
         engine.guard = None
 
@@ -52,7 +53,7 @@ def main(argv=None) -> int:
     timeframe = args.timeframe or st.timeframe
     policy = QualityPolicy(allow_stale=True)
     account = AccountState(equity=st.equity, cash=st.equity)
-    warmup = max(required_bars(), engine.required_bars())
+    warmup = max(required_bars(fparams), engine.required_bars())
 
     print(f"전략: {', '.join(s.name for s in engine.strategies)} / "
           f"가드: {'없음' if engine.guard is None else 'macro_event'}")
@@ -68,7 +69,7 @@ def main(argv=None) -> int:
             print(f"{sym}: 수집 실패 — {e}")
             continue
 
-        feat = compute_features(df)
+        feat = compute_features(df, fparams)
         n = len(feat)
         if n <= warmup:
             print(f"{sym}: 봉 부족 ({n} ≤ {warmup})")

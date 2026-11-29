@@ -23,8 +23,8 @@ universe:
     tick_size: 0.01
     margin_rate: 1.0           # ETF 현금 매수 = 명목금액 100%
     enabled: true
-    # 금은 고변동 구간에서도 익일 평균수익률이 최대(+0.064%) — 위기 시 상승
-    strategy_weights: {trend_breakout: 0.6, mean_reversion: 0.4}
+    # 평균회귀 비활성화로 추세추종 단독 운용 (STEP 7)
+    strategy_weights: {trend_breakout: 1.0}
   - symbol: USO
     name: WTI 원유 ETF
     sector: ENERGY
@@ -32,8 +32,7 @@ universe:
     tick_size: 0.01
     margin_rate: 1.0
     enabled: true
-    # 원유는 고변동 구간 익일 평균수익률이 음수(-0.042%) — 평균회귀 비중 축소
-    strategy_weights: {trend_breakout: 0.8, mean_reversion: 0.2}
+    strategy_weights: {trend_breakout: 1.0}
   - symbol: SLV
     name: 은 ETF
     sector: PRECIOUS
@@ -73,15 +72,24 @@ risk:
 strategies:
   trend_breakout:
     enabled: true
-    weight: 0.6
+    weight: 1.0
     params:
       donchian_period: 55
       adx_period: 14
-      adx_min: 25
+      # adx_min 25 → 10 (STEP 7 검증)
+      # ADX 필터가 수익 거래를 제거하고 있었다. 인샘플(2004~2018) 구간에서만
+      # 8·10·12·15·20·25·30 을 비교해 10 을 선택했고, 손대지 않은
+      # OOS(2018~2026)에서 PF 2.05 로 재현되었다. 25 에서는 인샘플 PF 0.89.
+      adx_min: 10
       atr_stop_mult: 2.5
+  # mean_reversion 비활성화 (STEP 7 검증)
+  # 모든 구성에서 손실. adx_min 수정 후에는 7건·PF 0.46(-189 USD)으로
+  # 추세추종에 슬롯을 빼앗겨 표본조차 확보되지 않았다.
+  # 제외 시 전 지표가 개선: PF 1.52→1.62, CAGR 0.84→0.91%, MDD -5.31→-4.68%.
+  # 코드는 유지하고 재설계 후 재검증한다(삭제하지 않음).
   mean_reversion:
-    enabled: true
-    weight: 0.4
+    enabled: false
+    weight: 0.0
     params:
       bb_period: 20
       bb_std: 2.0

@@ -91,6 +91,7 @@ class TrendBreakout(StrategyBase):
                 "atr": atr,
                 "channel_level": level,
                 "trailing_stop": True,
+                "atr_stop_mult": mult,
                 "regime": row.get("regime"),
             },
         )

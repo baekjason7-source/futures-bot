@@ -42,6 +42,40 @@ FEATURE_COLUMNS = [
 ]
 
 
+# 지표 계산에 쓰이는 파라미터 — 전략 설정에서 이 키들을 수집해 피처에 전달한다.
+FEATURE_PARAM_KEYS = (
+    "atr_period", "adx_period", "rsi_period",
+    "bb_period", "bb_std", "donchian_period",
+    "vol_period", "regime_lookback", "ma_fast", "ma_slow",
+)
+
+
+class FeatureParamConflict(ValueError):
+    """두 전략이 같은 지표 파라미터에 다른 값을 지정한 경우."""
+
+
+def feature_params_from(settings) -> Dict[str, Any]:
+    """활성 전략들의 지표 파라미터를 병합한다.
+
+    같은 키에 서로 다른 값을 지정하면 하나의 지표 컬럼으로 두 전략을 모두
+    만족시킬 수 없으므로 예외를 발생시킨다. 조용히 한쪽을 버리면
+    설정값이 무시되는 것을 알 수 없다.
+    """
+    merged: Dict[str, Any] = {}
+    origin: Dict[str, str] = {}
+    for st in settings.active_strategies:
+        for k, v in (st.params or {}).items():
+            if k not in FEATURE_PARAM_KEYS:
+                continue
+            if k in merged and merged[k] != v:
+                raise FeatureParamConflict(
+                    f"지표 파라미터 '{k}' 충돌: "
+                    f"{origin[k]}={merged[k]} vs {st.name}={v}"
+                )
+            merged[k], origin[k] = v, st.name
+    return merged
+
+
 def required_bars(params: Optional[Dict[str, Any]] = None) -> int:
     """모든 지표가 값을 갖기 위해 필요한 최소 봉 개수."""
     p = {**DEFAULTS, **(params or {})}
@@ -102,6 +136,7 @@ def compute_features(
 
 __all__ = [
     "compute_features", "required_bars", "DEFAULTS", "FEATURE_COLUMNS",
+    "feature_params_from", "FEATURE_PARAM_KEYS", "FeatureParamConflict",
     "indicators", "Regime", "classify", "current", "vol_percentile",
     "allows_mean_reversion", "size_multiplier",
 ]

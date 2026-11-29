@@ -241,6 +241,7 @@ class RiskEngine:
                 "multipliers": sizing.multipliers,
                 "target": signal.target,
                 "signal_reason": signal.reason,
+                "signal_meta": dict(signal.meta),
                 "ttl_minutes": int(ex.get("order_ttl_minutes", signal.ttl_minutes)),
             },
         )

@@ -24,6 +24,7 @@
 | `trading/monitor` | 헬스체크, 이상징후 알림 |
 
 상세 설계: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+백테스트 판정: [`docs/BACKTEST_ANALYSIS.md`](docs/BACKTEST_ANALYSIS.md)
 구축 프롬프트: [`docs/TRADING_SYSTEM_PROMPT.md`](docs/TRADING_SYSTEM_PROMPT.md)
 
 ## 시작하기
@@ -51,8 +52,8 @@ pytest -q                     # 테스트
 - [x] STEP 3 — 지표 레이어 (지표 11종 + 변동성 레짐, 룩어헤드 검증)
 - [x] STEP 4 — 전략 S1·S2 + 이벤트 가드 + 신호 결합기
 - [x] STEP 5 — 리스크 엔진 (사이징·한도 8종·상관·킬스위치)
-- [ ] STEP 6 — 백테스터
-- [ ] STEP 7 — 백테스트 판정
+- [x] STEP 6 — 백테스터 (이벤트 드리븐 + 검증 3종)
+- [x] STEP 7 — 백테스트 판정 ([분석서](docs/BACKTEST_ANALYSIS.md))
 - [ ] STEP 8 — PaperBroker + 페이퍼 운영
 - [ ] STEP 9 — 모니터링
 - [ ] STEP 10 — 실거래 전환 (별도 승인)

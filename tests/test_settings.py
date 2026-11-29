@@ -26,7 +26,7 @@ def test_기본설정_로드(tmp_path):
     s = cs.load(write(tmp_path, BASE))
     assert s.mode in cs.VALID_MODES
     assert [i.symbol for i in s.active_universe] == ["GLD", "USO"]
-    assert len(s.active_strategies) == 2
+    assert [x.name for x in s.active_strategies] == ["trend_breakout"]
     assert s.guard("macro_event") is not None
 
 
@@ -67,7 +67,7 @@ def test_전략_파라미터_5개이상이면_과최적화_차단(tmp_path):
 
 def test_가중치합_1아니면_예외(tmp_path):
     cfg = copy.deepcopy(BASE)
-    cfg["strategies"]["trend_breakout"]["weight"] = 0.95
+    cfg["strategies"]["trend_breakout"]["weight"] = 0.5
     with pytest.raises(ConfigError, match="가중치"):
         cs.load(write(tmp_path, cfg))
 
@@ -113,9 +113,22 @@ def test_가드_비활성시_None(tmp_path):
 
 
 def test_자산별_가중치_적용(tmp_path):
-    s = cs.load(write(tmp_path, BASE))
+    """비활성 전략의 가중치는 조회 결과에서 제외된다."""
+    cfg = copy.deepcopy(BASE)
+    cfg["strategies"]["mean_reversion"].update({"enabled": True, "weight": 0.4})
+    cfg["strategies"]["trend_breakout"]["weight"] = 0.6
+    cfg["universe"][0]["strategy_weights"] = {"trend_breakout": 0.6,
+                                              "mean_reversion": 0.4}
+    cfg["universe"][1]["strategy_weights"] = {"trend_breakout": 0.8,
+                                              "mean_reversion": 0.2}
+    s = cs.load(write(tmp_path, cfg))
     assert s.weights_for("GLD") == {"trend_breakout": 0.6, "mean_reversion": 0.4}
     assert s.weights_for("USO") == {"trend_breakout": 0.8, "mean_reversion": 0.2}
+
+
+def test_비활성전략은_가중치조회에서_제외(tmp_path):
+    s = cs.load(write(tmp_path, BASE))
+    assert s.weights_for("GLD") == {"trend_breakout": 1.0}
 
 
 def test_자산별_가중치_없으면_전략기본값(tmp_path):
@@ -123,13 +136,12 @@ def test_자산별_가중치_없으면_전략기본값(tmp_path):
     for u in cfg["universe"]:
         u.pop("strategy_weights", None)
     s = cs.load(write(tmp_path, cfg))
-    assert s.weights_for("GLD") == {"trend_breakout": 0.6, "mean_reversion": 0.4}
+    assert s.weights_for("GLD") == {"trend_breakout": 1.0}
 
 
 def test_자산별_가중치합_1아니면_예외(tmp_path):
     cfg = copy.deepcopy(BASE)
-    cfg["universe"][0]["strategy_weights"] = {"trend_breakout": 0.9,
-                                              "mean_reversion": 0.9}
+    cfg["universe"][0]["strategy_weights"] = {"trend_breakout": 0.9}
     with pytest.raises(ConfigError, match="가중치 합"):
         cs.load(write(tmp_path, cfg))
 

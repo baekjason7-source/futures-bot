@@ -113,5 +113,6 @@ class MeanReversion(StrategyBase):
                 "bb_mid": mid,
                 "rr": reward / risk,
                 "regime": row["regime"],
+                "trailing_stop": False,   # 목표가로 청산하므로 추적하지 않는다
             },
         )

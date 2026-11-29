@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from trading.data import load_ohlcv
 from trading.data.base import DataQualityError
 from trading.data.quality import QualityPolicy
-from trading.features import compute_features
+from trading.features import compute_features, feature_params_from
 from trading.risk import RiskEngine, min_equity_for_one_lot
 from trading.signals import build, evaluate
 from trading.types import AccountState, Context
@@ -45,6 +45,7 @@ def main(argv=None) -> int:
     equity = args.equity or st.equity
     symbols = args.symbols or [i.symbol for i in st.active_universe]
     engine = build(st)
+    fparams = feature_params_from(st)
     risk = RiskEngine(st)
     account = AccountState(equity=equity, cash=equity)
     now = datetime.now(timezone.utc)
@@ -64,7 +65,7 @@ def main(argv=None) -> int:
             print(f"{sym}: 수집 실패 — {e}")
             continue
         history[sym] = df["close"]
-        feat = compute_features(df)
+        feat = compute_features(df, fparams)
         res = evaluate(engine, sym, feat, ctx)
         last = feat.iloc[-1]
         state = "신호" if res.signal else (res.note or "신호 없음")
