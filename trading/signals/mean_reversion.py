@@ -73,7 +73,7 @@ class MeanReversion(StrategyBase):
             side = Side.LONG
             stop = close - STOP_ATR_MULT * atr
             distance = (rsi_os - rsi) / max(rsi_os, 1e-9)
-        elif close >= row["bb_upper"] and rsi > rsi_ob:
+        elif self.allow_short and close >= row["bb_upper"] and rsi > rsi_ob:
             side = Side.SHORT
             stop = close + STOP_ATR_MULT * atr
             distance = (rsi - rsi_ob) / max(100.0 - rsi_ob, 1e-9)

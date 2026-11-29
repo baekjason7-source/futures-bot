@@ -14,44 +14,43 @@ account:
   margin_buffer_pct: 30    # 증거금 버퍼 최소 유지율
 
 # ── 대상 자산 ────────────────────────────────────
-# enabled: false 로 즉시 비활성화 가능
+# 추세추종은 다수 시장에 분산해 소수의 큰 추세를 포착하는 구조다.
+# STEP 7 에서 자산 2개로는 CAGR 0.91% 에 그쳤으므로 6개 섹터 20개로 확대했다.
+# 모두 ETF(현금 매수, margin_rate 1.0). 실물 선물은 현 자본으로 리스크 한도를
+# 지킬 수 없다(STEP 5 실측: 금 선물 1계약에 574만 USD 필요).
+#
+# 제외된 후보
+#   CPER(구리) : 품질검증 ERROR — 이상 수익률 4건(최대 49.89%), 역분할 추정
+#
+# enabled: false 로 개별 비활성화 가능
 universe:
-  - symbol: GLD
-    name: 금 ETF
-    sector: PRECIOUS
-    multiplier: 1
-    tick_size: 0.01
-    margin_rate: 1.0           # ETF 현금 매수 = 명목금액 100%
-    enabled: true
-    # 평균회귀 비활성화로 추세추종 단독 운용 (STEP 7)
-    strategy_weights: {trend_breakout: 1.0}
-  - symbol: USO
-    name: WTI 원유 ETF
-    sector: ENERGY
-    multiplier: 1
-    tick_size: 0.01
-    margin_rate: 1.0
-    enabled: true
-    strategy_weights: {trend_breakout: 1.0}
-  - symbol: SLV
-    name: 은 ETF
-    sector: PRECIOUS
-    multiplier: 1
-    tick_size: 0.01
-    enabled: false
-  - symbol: UNG
-    name: 천연가스 ETF
-    sector: ENERGY
-    multiplier: 1
-    tick_size: 0.01
-    enabled: false
-  # 실물선물 전환 시 예시 (STEP 10 이후)
-  # - symbol: GC
-  #   sector: PRECIOUS
-  #   multiplier: 100        # 금 선물 1계약 = 100온스
-  #   tick_size: 0.1
-  #   margin_rate: 0.05      # 선물 개시증거금 비율 (거래소·브로커 고시값)
-  #   enabled: false
+  # ── 귀금속 ──
+  - {symbol: GLD,  name: 금 ETF,          sector: PRECIOUS,   multiplier: 1, tick_size: 0.01, margin_rate: 1.0, enabled: true}
+  - {symbol: SLV,  name: 은 ETF,          sector: PRECIOUS,   multiplier: 1, tick_size: 0.01, margin_rate: 1.0, enabled: true}
+  - {symbol: PPLT, name: 백금 ETF,         sector: PRECIOUS,   multiplier: 1, tick_size: 0.01, margin_rate: 1.0, enabled: true}
+  - {symbol: PALL, name: 팔라듐 ETF,        sector: PRECIOUS,   multiplier: 1, tick_size: 0.01, margin_rate: 1.0, enabled: true}
+  # ── 에너지 ──
+  - {symbol: USO,  name: WTI 원유 ETF,     sector: ENERGY,     multiplier: 1, tick_size: 0.01, margin_rate: 1.0, enabled: true}
+  - {symbol: BNO,  name: 브렌트 원유 ETF,    sector: ENERGY,     multiplier: 1, tick_size: 0.01, margin_rate: 1.0, enabled: true}
+  - {symbol: UNG,  name: 천연가스 ETF,       sector: ENERGY,     multiplier: 1, tick_size: 0.01, margin_rate: 1.0, enabled: true}
+  - {symbol: UGA,  name: 가솔린 ETF,        sector: ENERGY,     multiplier: 1, tick_size: 0.01, margin_rate: 1.0, enabled: true}
+  # ── 비철금속 ──
+  - {symbol: DBB,  name: 비철금속 ETF,       sector: INDUSTRIAL, multiplier: 1, tick_size: 0.01, margin_rate: 1.0, enabled: true}
+  # ── 농산물 ──
+  - {symbol: CORN, name: 옥수수 ETF,        sector: AGRI,       multiplier: 1, tick_size: 0.01, margin_rate: 1.0, enabled: true}
+  - {symbol: WEAT, name: 소맥 ETF,         sector: AGRI,       multiplier: 1, tick_size: 0.01, margin_rate: 1.0, enabled: true}
+  - {symbol: SOYB, name: 대두 ETF,         sector: AGRI,       multiplier: 1, tick_size: 0.01, margin_rate: 1.0, enabled: true}
+  - {symbol: DBA,  name: 농산물 종합 ETF,     sector: AGRI,       multiplier: 1, tick_size: 0.01, margin_rate: 1.0, enabled: true}
+  - {symbol: CANE, name: 설탕 ETF,         sector: AGRI,       multiplier: 1, tick_size: 0.01, margin_rate: 1.0, enabled: true}
+  # ── 금리 ──
+  - {symbol: TLT,  name: 미국채 20년+ ETF,  sector: RATES,      multiplier: 1, tick_size: 0.01, margin_rate: 1.0, enabled: true}
+  - {symbol: IEF,  name: 미국채 7-10년 ETF, sector: RATES,      multiplier: 1, tick_size: 0.01, margin_rate: 1.0, enabled: true}
+  # ── 통화 ──
+  - {symbol: UUP,  name: 달러지수 ETF,       sector: FX,         multiplier: 1, tick_size: 0.01, margin_rate: 1.0, enabled: true}
+  - {symbol: FXE,  name: 유로 ETF,         sector: FX,         multiplier: 1, tick_size: 0.01, margin_rate: 1.0, enabled: true}
+  - {symbol: FXY,  name: 엔 ETF,           sector: FX,         multiplier: 1, tick_size: 0.01, margin_rate: 1.0, enabled: true}
+  # ── 상품 종합 ──
+  - {symbol: DBC,  name: 상품 종합 ETF,      sector: BROAD,      multiplier: 1, tick_size: 0.01, margin_rate: 1.0, enabled: true}
 
 # ── 리스크 한도 (하드 리밋) ─────────────────────
 risk:
@@ -59,7 +58,10 @@ risk:
   max_risk_per_trade_pct: 1.0    # 절대 상한
   daily_loss_limit_pct: 2.0      # 도달 시 당일 신규진입 중단
   weekly_loss_limit_pct: 5.0     # 도달 시 주간 중단 + 점검 리포트
-  max_positions_total: 4
+  # 유니버스 20개 확대에 맞춰 상향 (STEP 11)
+  # 거래당 0.5% × 10포지션 = 동시 최대 리스크 5%.
+  # 자산이 20개인데 슬롯이 4개면 확대 효과가 슬롯에서 막힌다.
+  max_positions_total: 10
   max_positions_per_sector: 2
   max_correlation: 0.70          # 초과 자산 동시 진입 금지
   correlation_lookback_days: 60

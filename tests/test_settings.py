@@ -25,9 +25,23 @@ def write(tmp_path, cfg):
 def test_기본설정_로드(tmp_path):
     s = cs.load(write(tmp_path, BASE))
     assert s.mode in cs.VALID_MODES
-    assert [i.symbol for i in s.active_universe] == ["GLD", "USO"]
+    assert len(s.active_universe) >= 2
+    assert {"GLD", "USO"} <= {i.symbol for i in s.active_universe}
     assert [x.name for x in s.active_strategies] == ["trend_breakout"]
     assert s.guard("macro_event") is not None
+
+
+def test_유니버스_섹터_분산(tmp_path):
+    """추세추종은 다수 섹터 분산이 구조적 요건이다."""
+    s = cs.load(write(tmp_path, BASE))
+    sectors = {i.sector for i in s.active_universe}
+    assert len(sectors) >= 4, f"섹터가 {len(sectors)}개뿐: {sectors}"
+    assert len(s.active_universe) >= 10
+
+
+def test_포지션슬롯이_유니버스를_과도하게_제약하지_않음(tmp_path):
+    s = cs.load(write(tmp_path, BASE))
+    assert s.risk.max_positions_total >= 4
 
 
 def test_거래당리스크_상한초과시_예외(tmp_path):
@@ -113,22 +127,23 @@ def test_가드_비활성시_None(tmp_path):
 
 
 def test_자산별_가중치_적용(tmp_path):
-    """비활성 전략의 가중치는 조회 결과에서 제외된다."""
+    """자산별 가중치가 전략 기본값보다 우선한다."""
     cfg = copy.deepcopy(BASE)
     cfg["strategies"]["mean_reversion"].update({"enabled": True, "weight": 0.4})
     cfg["strategies"]["trend_breakout"]["weight"] = 0.6
+    first, second = cfg["universe"][0]["symbol"], cfg["universe"][1]["symbol"]
     cfg["universe"][0]["strategy_weights"] = {"trend_breakout": 0.6,
                                               "mean_reversion": 0.4}
     cfg["universe"][1]["strategy_weights"] = {"trend_breakout": 0.8,
                                               "mean_reversion": 0.2}
     s = cs.load(write(tmp_path, cfg))
-    assert s.weights_for("GLD") == {"trend_breakout": 0.6, "mean_reversion": 0.4}
-    assert s.weights_for("USO") == {"trend_breakout": 0.8, "mean_reversion": 0.2}
+    assert s.weights_for(first) == {"trend_breakout": 0.6, "mean_reversion": 0.4}
+    assert s.weights_for(second) == {"trend_breakout": 0.8, "mean_reversion": 0.2}
 
 
 def test_비활성전략은_가중치조회에서_제외(tmp_path):
     s = cs.load(write(tmp_path, BASE))
-    assert s.weights_for("GLD") == {"trend_breakout": 1.0}
+    assert s.weights_for(s.active_universe[0].symbol) == {"trend_breakout": 1.0}
 
 
 def test_자산별_가중치_없으면_전략기본값(tmp_path):
@@ -142,6 +157,8 @@ def test_자산별_가중치_없으면_전략기본값(tmp_path):
 def test_자산별_가중치합_1아니면_예외(tmp_path):
     cfg = copy.deepcopy(BASE)
     cfg["universe"][0]["strategy_weights"] = {"trend_breakout": 0.9}
+    cfg["strategies"]["mean_reversion"].update({"enabled": True, "weight": 0.4})
+    cfg["strategies"]["trend_breakout"]["weight"] = 0.6
     with pytest.raises(ConfigError, match="가중치 합"):
         cs.load(write(tmp_path, cfg))
 

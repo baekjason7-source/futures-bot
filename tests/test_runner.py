@@ -37,11 +37,16 @@ def session(tmp_path, monkeypatch):
     st = cs.load()
     st.risk = replace(st.risk, kill_switch_file=str(tmp_path / "KILL_SWITCH"))
 
-    frames = {"GLD": breakout_frame(seed=1), "USO": breakout_frame(seed=2,
-                                                                  breakout=False)}
+    # 유니버스가 바뀌어도 테스트가 깨지지 않도록 요청된 심볼을 즉석 생성한다.
+    # 돌파는 GLD 에만 발생시켜 '신호 있음/없음' 두 경로를 모두 검증한다.
+    frames = {}
 
     def fake_load(symbol, timeframe, **kw):
         from trading.data.quality import QualityReport
+        if symbol not in frames:
+            frames[symbol] = breakout_frame(
+                seed=abs(hash(symbol)) % 1000, breakout=(symbol == "GLD")
+            )
         df = frames[symbol]
         return df, QualityReport(symbol=symbol, timeframe=timeframe, rows=len(df))
 
@@ -65,16 +70,17 @@ def test_돌파발생시_주문제출(session):
     rep = session.cycle(now=NOW)
     assert not rep.halted
     assert rep.orders, rep.summary()
-    assert rep.orders[0]["symbol"] == "GLD"
-    assert rep.orders[0]["risk_pct"] <= 0.5
+    symbols = [o["symbol"] for o in rep.orders]
+    assert "GLD" in symbols, symbols      # 강도 순위에 따라 순서는 달라질 수 있다
+    assert all(o["risk_pct"] <= 0.5 for o in rep.orders)
     assert "GLD" in session.broker.positions()
 
 
 def test_주문은_거래일지에_기록(session):
     session.cycle(now=NOW)
     rows = session.journal.read_trades()
-    assert rows and rows[0]["event"] == "진입"
-    assert rows[0]["symbol"] == "GLD"
+    assert rows and all(r["event"] == "진입" for r in rows)
+    assert "GLD" in [r["symbol"] for r in rows]
 
 
 def test_사이클_기록_저장(session):
@@ -125,6 +131,10 @@ def test_데이터오류시_해당종목_제외(session, monkeypatch):
         if symbol == "USO":
             raise DataQualityError("수집 실패")
         from trading.data.quality import QualityReport
+        if symbol not in session._frames:
+            session._frames[symbol] = breakout_frame(
+                seed=abs(hash(symbol)) % 1000, breakout=(symbol == "GLD")
+            )
         df = session._frames[symbol]
         return df, QualityReport(symbol=symbol, timeframe=timeframe, rows=len(df))
 

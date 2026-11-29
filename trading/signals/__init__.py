@@ -47,7 +47,8 @@ class SignalEngine:
 def build(settings, *, calendar: Optional[EventCalendar] = None) -> SignalEngine:
     """Settings 로부터 전략·가드를 구성한다."""
     strategies = [
-        StrategyRegistry.create(s.name, s.params, s.weight)
+        StrategyRegistry.create(s.name, s.params, s.weight,
+                                allow_short=s.allow_short)
         for s in settings.active_strategies
     ]
 

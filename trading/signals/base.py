@@ -16,9 +16,15 @@ from trading.types import Context, Signal
 class StrategyBase(ABC):
     name: str = "base"
 
-    def __init__(self, params: Optional[Dict[str, Any]] = None, weight: float = 0.0) -> None:
+    def __init__(
+        self,
+        params: Optional[Dict[str, Any]] = None,
+        weight: float = 0.0,
+        allow_short: bool = True,
+    ) -> None:
         self.params = params or {}
         self.weight = weight
+        self.allow_short = allow_short
 
     @abstractmethod
     def generate(self, symbol: str, df, ctx: Context) -> Optional[Signal]:
@@ -50,10 +56,14 @@ class StrategyRegistry:
         return deco
 
     @classmethod
-    def create(cls, name: str, params: Dict[str, Any], weight: float) -> StrategyBase:
+    def create(
+        cls, name: str, params: Dict[str, Any], weight: float,
+        allow_short: bool = True,
+    ) -> StrategyBase:
         if name not in cls._registry:
             raise KeyError(f"등록되지 않은 전략: {name} (사용 가능: {list(cls._registry)})")
-        return cls._registry[name](params=params, weight=weight)
+        return cls._registry[name](params=params, weight=weight,
+                                   allow_short=allow_short)
 
     @classmethod
     def available(cls) -> List[str]:

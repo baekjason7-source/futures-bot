@@ -83,6 +83,7 @@ class StrategyConfig:
     enabled: bool
     weight: float
     params: Dict[str, Any] = field(default_factory=dict)
+    allow_short: bool = True      # 구조적 선택(숫자 파라미터 아님)
 
     def validate(self) -> None:
         if len(self.params) > 4:
@@ -224,6 +225,7 @@ def load(path: Path | str = DEFAULT_CONFIG) -> Settings:
             enabled=bool(s.get("enabled", False)),
             weight=float(s.get("weight", 0)),
             params=dict(s.get("params") or {}),
+            allow_short=bool(s.get("allow_short", True)),
         )
         sc.validate()
         strategies[name] = sc

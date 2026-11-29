@@ -154,12 +154,14 @@ def test_섹터한도_차단(tmp_path):
 
 
 def test_총포지션수_차단(tmp_path):
+    eng = engine(tmp_path)
+    n = eng.risk.max_positions_total
     a = acct(positions={
         f"S{i}": Position(symbol=f"S{i}", side=Side.LONG, quantity=1,
                           avg_price=10, sector=f"SEC{i}")
-        for i in range(4)
+        for i in range(n)
     })
-    d = engine(tmp_path).evaluate(sig(), a, ctx(a))
+    d = eng.evaluate(sig(), a, ctx(a))
     assert d.blocked.reason is BlockReason.MAX_POSITIONS
 
 

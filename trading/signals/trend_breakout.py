@@ -62,7 +62,8 @@ class TrendBreakout(StrategyBase):
         if close > row["dc_upper"] and row["plus_di"] > row["minus_di"]:
             side, stop = Side.LONG, close - mult * atr
             level, label = float(row["dc_upper"]), "상단"
-        elif close < row["dc_lower"] and row["minus_di"] > row["plus_di"]:
+        elif (self.allow_short and close < row["dc_lower"]
+              and row["minus_di"] > row["plus_di"]):
             side, stop = Side.SHORT, close + mult * atr
             level, label = float(row["dc_lower"]), "하단"
         else:
