@@ -41,6 +41,7 @@ class Instrument:
     sector: str
     multiplier: float
     tick_size: float
+    margin_rate: float = 1.0          # 명목금액 대비 소요 증거금 비율
     enabled: bool = True
     strategy_weights: Optional[Dict[str, float]] = None  # 미지정 시 전략 기본 가중치
 
@@ -203,6 +204,7 @@ def load(path: Path | str = DEFAULT_CONFIG) -> Settings:
             sector=str(u.get("sector", "UNKNOWN")),
             multiplier=float(u.get("multiplier", 1)),
             tick_size=float(u.get("tick_size", 0.01)),
+            margin_rate=float(u.get("margin_rate", 1.0)),
             enabled=bool(u.get("enabled", True)),
             strategy_weights=(dict(u["strategy_weights"])
                               if u.get("strategy_weights") else None),

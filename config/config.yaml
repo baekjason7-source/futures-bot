@@ -21,6 +21,7 @@ universe:
     sector: PRECIOUS
     multiplier: 1
     tick_size: 0.01
+    margin_rate: 1.0           # ETF 현금 매수 = 명목금액 100%
     enabled: true
     # 금은 고변동 구간에서도 익일 평균수익률이 최대(+0.064%) — 위기 시 상승
     strategy_weights: {trend_breakout: 0.6, mean_reversion: 0.4}
@@ -29,6 +30,7 @@ universe:
     sector: ENERGY
     multiplier: 1
     tick_size: 0.01
+    margin_rate: 1.0
     enabled: true
     # 원유는 고변동 구간 익일 평균수익률이 음수(-0.042%) — 평균회귀 비중 축소
     strategy_weights: {trend_breakout: 0.8, mean_reversion: 0.2}
@@ -49,6 +51,7 @@ universe:
   #   sector: PRECIOUS
   #   multiplier: 100        # 금 선물 1계약 = 100온스
   #   tick_size: 0.1
+  #   margin_rate: 0.05      # 선물 개시증거금 비율 (거래소·브로커 고시값)
   #   enabled: false
 
 # ── 리스크 한도 (하드 리밋) ─────────────────────
