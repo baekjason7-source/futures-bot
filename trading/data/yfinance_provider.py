@@ -43,9 +43,14 @@ BACKOFF_SEC = 2
 class YFinanceProvider(DataProviderBase):
     name = "yfinance"
 
-    def __init__(self, use_cache: bool = True, cache_root=None) -> None:
+    def __init__(self, use_cache: bool = True, cache_root=None,
+                 total_return: bool = False) -> None:
         self.use_cache = use_cache
         self.cache_root = cache_root
+        # total_return=True 면 수정종가(배당·분할 반영)를 종가로 사용한다.
+        # 주식·채권 ETF 는 배당이 연 1~4% 라 가격만 쓰면 수익률이 과소평가된다.
+        # 특히 배당이 높은 저변동성 섹터가 체계적으로 불리하게 측정된다.
+        self.total_return = total_return
 
     # ── 공개 API ─────────────────────────────────
     def ohlcv(
@@ -58,15 +63,16 @@ class YFinanceProvider(DataProviderBase):
         if timeframe not in INTERVAL:
             raise DataQualityError(f"지원하지 않는 타임프레임: {timeframe}")
 
+        tf_key = f"{timeframe}_tr" if self.total_return else timeframe
         if self.use_cache and start is None and end is None:
-            cached = cache.read(symbol, timeframe, root=self.cache_root)
+            cached = cache.read(symbol, tf_key, root=self.cache_root)
             if cached is not None and not cached.empty:
                 log.debug("캐시 사용: %s %s (%d봉)", symbol, timeframe, len(cached))
                 return cached
 
         start = self._clamp_start(timeframe, start)
         df = self._download(symbol, timeframe, start, end)
-        df = normalize(df)
+        df = normalize(df, prefer_adjusted=self.total_return)
 
         if timeframe == "4h":
             df = self.resample(df, "4h")
@@ -75,7 +81,7 @@ class YFinanceProvider(DataProviderBase):
             raise DataQualityError(f"{symbol} {timeframe}: 수집 결과가 비어 있습니다")
 
         if self.use_cache:
-            cache.write(symbol, timeframe, df, root=self.cache_root)
+            cache.write(symbol, tf_key, df, root=self.cache_root)
         return df
 
     def last_price(self, symbol: str) -> float:

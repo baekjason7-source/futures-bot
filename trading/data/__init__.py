@@ -25,8 +25,9 @@ _PROVIDERS = {}
 def get_provider(name: str = "yfinance", **kwargs) -> DataProviderBase:
     """공급자 팩토리. 설정의 DATA_PROVIDER 값으로 교체한다."""
     name = (name or "yfinance").lower()
-    if name in _PROVIDERS:
-        return _PROVIDERS[name]
+    key = name + ("_tr" if kwargs.get("total_return") else "")
+    if key in _PROVIDERS:
+        return _PROVIDERS[key]
 
     if name == "yfinance":
         from trading.data.yfinance_provider import YFinanceProvider
@@ -38,7 +39,7 @@ def get_provider(name: str = "yfinance", **kwargs) -> DataProviderBase:
         raise DataQualityError(
             f"지원하지 않는 공급자: {name} (사용 가능: yfinance, csv)"
         )
-    _PROVIDERS[name] = p
+    _PROVIDERS[key] = p
     return p
 
 

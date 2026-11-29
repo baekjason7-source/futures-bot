@@ -59,11 +59,16 @@ def normalize(
     renamed: dict = {}
     for col in out.columns:
         key = str(col).strip().lower().replace("-", " ")
-        if key in ("adj close", "adjclose", "adj_close") and not prefer_adjusted:
+        is_adj = key in ("adj close", "adjclose", "adj_close")
+        if is_adj and not prefer_adjusted:
             continue  # 조정가 버림
         if key in _ALIASES:
             std = _ALIASES[key]
-            # 이미 표준 컬럼이 확보되었으면 중복 매핑하지 않음
+            if is_adj and prefer_adjusted:
+                # 수정종가가 원 종가를 대체한다(먼저 매핑된 close 를 치환)
+                renamed = {k: v for k, v in renamed.items() if v != "close"}
+                renamed[col] = "close"
+                continue
             if std not in renamed.values():
                 renamed[col] = std
     out = out.rename(columns=renamed)
