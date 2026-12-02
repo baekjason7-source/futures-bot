@@ -1,11 +1,25 @@
 {
   "initial_equity": 10000.0,
-  "realized_pnl": 0.0,
-  "realized_today": 0.0,
-  "realized_week": 0.0,
-  "day": "2026-12-01",
+  "realized_pnl": -0.47500000000000003,
+  "realized_today": -0.47500000000000003,
+  "realized_week": -0.47500000000000003,
+  "day": "2026-12-02",
   "week": "2026-W49",
-  "positions": {},
-  "order_keys": [],
-  "saved_at": "2026-12-01T10:09:00.625904+00:00"
+  "positions": {
+    "UUP": {
+      "symbol": "UUP",
+      "side": "LONG",
+      "quantity": 95.0,
+      "avg_price": 29.98998788166046,
+      "stop_price": 29.659991,
+      "target_price": null,
+      "sector": "UNKNOWN",
+      "strategy": "trend_breakout",
+      "opened_at": "2026-12-02T17:00:40.355450+00:00"
+    }
+  },
+  "order_keys": [
+    "fac4e852f77b22e141ecd0d6"
+  ],
+  "saved_at": "2026-12-02T17:00:40.361519+00:00"
 }
