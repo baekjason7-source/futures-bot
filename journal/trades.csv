@@ -1,2 +1,3 @@
 timestamp,event,symbol,side,quantity,price,stop,target,strategy,pnl,commission,reason,risk_pct,notional
 2026-12-02T17:00:40.361336+00:00,진입,UUP,LONG,95.0,29.98998788166046,29.659991,,trend_breakout,,0.47500000000000003,Donchian 상단 29.94 돌파 / ADX 36.3(≥10) / 손절 ATR×2.5,0.29925891239623875,2847.625036239624
+2026-12-08T07:15:29.903406+00:00,진입,WEAT,SHORT,52.0,21.03947423744202,22.003535,,trend_breakout,,0.26,Donchian 하단 21.14 돌파 / ADX 40.8(≥10) / 손절 ATR×2.5,0.496144907652284,1094.5999603271484

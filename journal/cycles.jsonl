@@ -4,3 +4,4 @@
 {"equity": 10004.276238217353, "positions": ["UUP"], "orders": [], "closed": [], "blocked": {"상관계수 한도 초과": 1}, "health": [], "halted": false, "data_errors": {}, "timestamp": "2026-12-04T10:47:54.526092+00:00"}
 {"equity": 10004.276238217353, "positions": ["UUP"], "orders": [], "closed": [], "blocked": {"상관계수 한도 초과": 1}, "health": [], "halted": false, "data_errors": {}, "timestamp": "2026-12-04T10:47:55.958112+00:00"}
 {"equity": 10001.42617298603, "positions": ["UUP"], "orders": [], "closed": [], "blocked": {}, "health": [], "halted": false, "data_errors": {}, "timestamp": "2026-12-05T03:01:16.657702+00:00"}
+{"equity": 9993.01888025379, "positions": ["UUP", "WEAT"], "orders": [{"symbol": "WEAT", "side": "SHORT", "quantity": 52.0, "status": "FILLED", "risk_pct": 0.496144907652284}], "closed": [], "blocked": {}, "health": [], "halted": false, "data_errors": {}, "timestamp": "2026-12-08T07:15:29.903760+00:00"}
