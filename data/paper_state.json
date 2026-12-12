@@ -1,9 +1,9 @@
 {
   "initial_equity": 10000.0,
-  "realized_pnl": -0.7350000000000001,
-  "realized_today": 0.0,
-  "realized_week": -0.26,
-  "day": "2026-12-11",
+  "realized_pnl": -0.7600000000000001,
+  "realized_today": -0.025,
+  "realized_week": -0.28500000000000003,
+  "day": "2026-12-12",
   "week": "2026-W50",
   "positions": {
     "UUP": {
@@ -22,16 +22,28 @@
       "side": "SHORT",
       "quantity": 52.0,
       "avg_price": 21.03947423744202,
-      "stop_price": 21.52138995673731,
+      "stop_price": 21.29795805873485,
       "target_price": null,
       "sector": "UNKNOWN",
       "strategy": "trend_breakout",
       "opened_at": "2026-12-08T07:15:29.903045+00:00"
+    },
+    "UGA": {
+      "symbol": "UGA",
+      "side": "SHORT",
+      "quantity": 5.0,
+      "avg_price": 109.96498664474488,
+      "stop_price": 118.580466,
+      "target_price": null,
+      "sector": "UNKNOWN",
+      "strategy": "trend_breakout",
+      "opened_at": "2026-12-12T11:26:33.172399+00:00"
     }
   },
   "order_keys": [
+    "b303da5af13e72e0259b401e",
     "c0d8c2a14e2322c735ac0177",
     "fac4e852f77b22e141ecd0d6"
   ],
-  "saved_at": "2026-12-11T11:06:59.219340+00:00"
+  "saved_at": "2026-12-12T11:26:33.187759+00:00"
 }
