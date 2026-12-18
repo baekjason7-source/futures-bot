@@ -3,7 +3,7 @@
   "realized_pnl": -1.2200000000000002,
   "realized_today": 0.0,
   "realized_week": -0.46,
-  "day": "2026-12-17",
+  "day": "2026-12-18",
   "week": "2026-W51",
   "positions": {
     "UUP": {
@@ -22,7 +22,7 @@
       "side": "SHORT",
       "quantity": 52.0,
       "avg_price": 21.03947423744202,
-      "stop_price": 20.765747668674635,
+      "stop_price": 20.6351584132444,
       "target_price": null,
       "sector": "UNKNOWN",
       "strategy": "trend_breakout",
@@ -57,5 +57,5 @@
     "c0d8c2a14e2322c735ac0177",
     "fac4e852f77b22e141ecd0d6"
   ],
-  "saved_at": "2026-12-17T01:54:19.442916+00:00"
+  "saved_at": "2026-12-18T00:57:08.880698+00:00"
 }
