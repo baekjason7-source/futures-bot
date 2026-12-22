@@ -1,22 +1,11 @@
 {
   "initial_equity": 10000.0,
-  "realized_pnl": -1.2200000000000002,
-  "realized_today": 0.0,
-  "realized_week": -0.46,
-  "day": "2026-12-19",
-  "week": "2026-W51",
+  "realized_pnl": -65.44073677062957,
+  "realized_today": -64.22073677062957,
+  "realized_week": -64.22073677062957,
+  "day": "2026-12-22",
+  "week": "2026-W52",
   "positions": {
-    "UUP": {
-      "symbol": "UUP",
-      "side": "LONG",
-      "quantity": 95.0,
-      "avg_price": 29.98998788166046,
-      "stop_price": 30.16459070079723,
-      "target_price": null,
-      "sector": "UNKNOWN",
-      "strategy": "trend_breakout",
-      "opened_at": "2026-12-02T17:00:40.355450+00:00"
-    },
     "WEAT": {
       "symbol": "WEAT",
       "side": "SHORT",
@@ -28,34 +17,35 @@
       "strategy": "trend_breakout",
       "opened_at": "2026-12-08T07:15:29.903045+00:00"
     },
-    "UGA": {
-      "symbol": "UGA",
-      "side": "SHORT",
-      "quantity": 5.0,
-      "avg_price": 109.96498664474488,
-      "stop_price": 115.82438267190516,
-      "target_price": null,
-      "sector": "UNKNOWN",
-      "strategy": "trend_breakout",
-      "opened_at": "2026-12-12T11:26:33.172399+00:00"
-    },
     "DBA": {
       "symbol": "DBA",
       "side": "SHORT",
       "quantity": 92.0,
       "avg_price": 25.926330886840823,
-      "stop_price": 26.31130770310266,
+      "stop_price": 26.282988752650308,
       "target_price": null,
       "sector": "UNKNOWN",
       "strategy": "trend_breakout",
       "opened_at": "2026-12-15T15:38:47.089571+00:00"
+    },
+    "DBB": {
+      "symbol": "DBB",
+      "side": "SHORT",
+      "quantity": 29.0,
+      "avg_price": 21.319334923744204,
+      "stop_price": 22.350082,
+      "target_price": null,
+      "sector": "UNKNOWN",
+      "strategy": "trend_breakout",
+      "opened_at": "2026-12-22T02:50:52.640618+00:00"
     }
   },
   "order_keys": [
+    "73536fe3f8e6cc14b39204e1",
     "8e13a817c446ae98eec55e1c",
     "b303da5af13e72e0259b401e",
     "c0d8c2a14e2322c735ac0177",
     "fac4e852f77b22e141ecd0d6"
   ],
-  "saved_at": "2026-12-19T00:52:02.534006+00:00"
+  "saved_at": "2026-12-22T02:50:52.641319+00:00"
 }
