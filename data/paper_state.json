@@ -1,9 +1,9 @@
 {
   "initial_equity": 10000.0,
   "realized_pnl": -65.44073677062957,
-  "realized_today": -64.22073677062957,
+  "realized_today": 0.0,
   "realized_week": -64.22073677062957,
-  "day": "2026-12-22",
+  "day": "2026-12-24",
   "week": "2026-W52",
   "positions": {
     "WEAT": {
@@ -22,7 +22,7 @@
       "side": "SHORT",
       "quantity": 92.0,
       "avg_price": 25.926330886840823,
-      "stop_price": 26.282988752650308,
+      "stop_price": 26.250943798028885,
       "target_price": null,
       "sector": "UNKNOWN",
       "strategy": "trend_breakout",
@@ -33,7 +33,7 @@
       "side": "SHORT",
       "quantity": 29.0,
       "avg_price": 21.319334923744204,
-      "stop_price": 22.350082,
+      "stop_price": 21.87744269645289,
       "target_price": null,
       "sector": "UNKNOWN",
       "strategy": "trend_breakout",
@@ -47,5 +47,5 @@
     "c0d8c2a14e2322c735ac0177",
     "fac4e852f77b22e141ecd0d6"
   ],
-  "saved_at": "2026-12-22T02:50:52.641319+00:00"
+  "saved_at": "2026-12-24T01:46:16.427450+00:00"
 }
