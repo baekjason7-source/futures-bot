@@ -1,9 +1,9 @@
 {
   "initial_equity": 10000.0,
-  "realized_pnl": -65.68073677062957,
-  "realized_today": 0.0,
-  "realized_week": -0.24,
-  "day": "2027-01-01",
+  "realized_pnl": -65.81573677062957,
+  "realized_today": -0.135,
+  "realized_week": -0.375,
+  "day": "2027-01-02",
   "week": "2026-W53",
   "positions": {
     "WEAT": {
@@ -49,15 +49,27 @@
       "sector": "UNKNOWN",
       "strategy": "trend_breakout",
       "opened_at": "2026-12-29T03:57:03.317381+00:00"
+    },
+    "UNG": {
+      "symbol": "UNG",
+      "side": "SHORT",
+      "quantity": 27.0,
+      "avg_price": 8.755620228767395,
+      "stop_price": 9.843873,
+      "target_price": null,
+      "sector": "UNKNOWN",
+      "strategy": "trend_breakout",
+      "opened_at": "2027-01-02T02:10:14.871775+00:00"
     }
   },
   "order_keys": [
     "73536fe3f8e6cc14b39204e1",
     "82d037a8f809949011999c5f",
     "8e13a817c446ae98eec55e1c",
+    "90b1b5cdbcdc866d08db7a22",
     "b303da5af13e72e0259b401e",
     "c0d8c2a14e2322c735ac0177",
     "fac4e852f77b22e141ecd0d6"
   ],
-  "saved_at": "2027-01-01T02:03:52.413152+00:00"
+  "saved_at": "2027-01-02T02:10:14.872595+00:00"
 }

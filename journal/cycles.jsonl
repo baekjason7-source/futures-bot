@@ -26,3 +26,4 @@
 {"equity": NaN, "positions": ["WEAT", "DBA", "DBB", "DBC"], "orders": [], "closed": [], "blocked": {}, "health": [], "halted": false, "data_errors": {}, "timestamp": "2026-12-31T01:53:30.255660+00:00"}
 {"equity": NaN, "positions": ["WEAT", "DBA", "DBB", "DBC"], "orders": [], "closed": [], "blocked": {}, "health": [], "halted": false, "data_errors": {}, "timestamp": "2027-01-01T02:03:50.414189+00:00"}
 {"equity": NaN, "positions": ["WEAT", "DBA", "DBB", "DBC"], "orders": [], "closed": [], "blocked": {}, "health": [], "halted": false, "data_errors": {}, "timestamp": "2027-01-01T02:03:52.413562+00:00"}
+{"equity": 10021.358052433014, "positions": ["WEAT", "DBA", "DBB", "DBC", "UNG"], "orders": [{"symbol": "UNG", "side": "SHORT", "quantity": 27.0, "status": "FILLED", "risk_pct": 0.2920145663988704}], "closed": [], "blocked": {"증거금 버퍼 부족": 2}, "health": [], "halted": false, "data_errors": {}, "timestamp": "2027-01-02T02:10:14.872868+00:00"}
